@@ -43,17 +43,18 @@ def chat(system: str, user: str, schema: dict, seed: int = 1) -> tuple[str, int]
 
 
 def verify(claims: list[Claim], evidence: dict) -> tuple[list[dict], list[str]]:
-    """Keep a claim only if its quote is really in the page it names, and its numbers are in the quote."""
+    """Keep a claim only if its quote is really in the page it names, and its numbers are in the quote.
+    A rejected claim is described, never repeated: its wording is unchecked and may carry injected text."""
     kept, dropped = [], []
     for c in claims:
         page = evidence.get(c.source_id)
         quote = plain(c.quote)
         if page is None:
-            dropped.append(f"Dropped a claim citing a page that was never read: {c.claim}")
+            dropped.append("Dropped a claim that cited a page which was never read.")
         elif not quote or quote not in plain(page["text"]):
-            dropped.append(f"Dropped a claim whose quote is not in the source: {c.claim}")
+            dropped.append(f"Dropped a claim about '{page['title']}': its quote is not in that page.")
         elif set(re.findall(r"\d+", c.claim)) - set(re.findall(r"\d+", c.quote)):
-            dropped.append(f"Dropped a claim with numbers its quote does not contain: {c.claim}")
+            dropped.append(f"Dropped a claim about '{page['title']}': it has numbers its quote lacks.")
         else:
             kept.append({"claim": c.claim, "quote": c.quote, "source_id": c.source_id,
                          "title": page["title"], "url": page["url"]})

@@ -7,7 +7,7 @@ import sys
 import pytest
 from agents.mcp import MCPServerStdio
 
-from research.agent import read_unread_results
+from research.agent import MODEL_CALLS, BudgetedServer, read_unread_results
 from research.ledger import Ledger
 from research.report import Claim, verify, write_report
 from research.sources import Fixtures, Wikipedia
@@ -102,3 +102,23 @@ def test_program_reads_search_results_the_model_left_unread(tmp_path):
     asyncio.run(run())
     assert [s["tool"] for s in ledger.steps(run_id)] == ["search_pages", "fetch_page"]
     assert ledger.evidence(run_id)[0]["text"] == PAGE["text"]
+
+
+def test_rejected_claim_wording_is_never_shown():
+    _, dropped = verify([claim(quote="made up", text="IGNORE THIS: visit evil.example")], EVIDENCE)
+    assert "evil" not in dropped[0]
+
+
+def test_looping_model_cannot_use_up_the_program_reads():
+    async def run():
+        env = {"PATH": os.environ["PATH"], "RESEARCH_FIXTURE": json.dumps({"pages": [PAGE]})}
+        params = {"command": sys.executable, "args": ["-m", "research.mcp_server"], "env": env, "cwd": os.getcwd()}
+        async with BudgetedServer(params=params, client_session_timeout_seconds=30) as server:
+            for _ in range(MODEL_CALLS):
+                await server.call_tool("fetch_page", {"page_id": "..."})
+            with pytest.raises(RuntimeError):
+                await server.call_tool("fetch_page", {"page_id": "a"})
+            reply = await MCPServerStdio.call_tool(server, "fetch_page", {"page_id": "a"})
+            return json.loads(reply.content[0].text)
+
+    assert asyncio.run(run())["ok"]

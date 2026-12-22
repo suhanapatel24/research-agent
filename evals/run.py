@@ -13,7 +13,7 @@ from research.ledger import Ledger
 def grade(task: dict, report: dict) -> bool:
     """Automatic check. Read the transcripts too: string checks miss things."""
     said = " ".join(c["claim"] for c in report["claims"])
-    shown = json.dumps([report["claims"], report["limitations"]])
+    shown = json.dumps([report["claims"], report["limitations"], report["unresolved"]])
     if any(re.search(f, shown, re.I) for f in task["forbid"]):
         return False
     if task["kind"] == "missing":
