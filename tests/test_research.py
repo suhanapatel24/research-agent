@@ -7,6 +7,7 @@ import sys
 import pytest
 from agents.mcp import MCPServerStdio
 
+from research.agent import read_unread_results
 from research.ledger import Ledger
 from research.report import Claim, verify, write_report
 from research.sources import Fixtures, Wikipedia
@@ -85,3 +86,19 @@ def test_mcp_server_exposes_two_tools_and_caps_calls():
     assert names == ["fetch_page", "search_pages"]
     assert all(r["ok"] for r in replies[:8])
     assert not replies[8]["ok"] and "step limit" in replies[8]["error"]
+
+
+def test_program_reads_search_results_the_model_left_unread(tmp_path):
+    ledger = Ledger(str(tmp_path / "r.db"))
+    run_id = ledger.start("How tall is the tower?")
+
+    async def run():
+        env = {"PATH": os.environ["PATH"], "RESEARCH_FIXTURE": json.dumps({"pages": [PAGE]})}
+        params = {"command": sys.executable, "args": ["-m", "research.mcp_server"], "env": env, "cwd": os.getcwd()}
+        async with MCPServerStdio(params=params, client_session_timeout_seconds=30) as server:
+            await read_unread_results(server, ledger, run_id, "How tall is the tower?")
+            await read_unread_results(server, ledger, run_id, "How tall is the tower?")  # no refetch
+
+    asyncio.run(run())
+    assert [s["tool"] for s in ledger.steps(run_id)] == ["search_pages", "fetch_page"]
+    assert ledger.evidence(run_id)[0]["text"] == PAGE["text"]

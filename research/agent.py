@@ -43,6 +43,26 @@ class Recorder(RunHooks):
         self.ledger.step(self.run_id, tool.name, getattr(context, "tool_arguments", ""), text)
 
 
+async def read_unread_results(server, ledger, run_id: str, question: str) -> None:
+    """The repair: a search gives only titles, and the small model often stops there.
+    So the program, not the model, reads any search result that was left unread."""
+    async def call(tool: str, args: dict) -> str:
+        reply = await server.call_tool(tool, args)  # same server, so the same call limit applies
+        raw = reply.content[0].text
+        ledger.step(run_id, tool, json.dumps({**args, "by": "program"}), raw)
+        return raw
+
+    searches = [s["observation"] for s in ledger.steps(run_id) if s["tool"] == "search_pages" and s["ok"]]
+    if not searches:
+        searches = [await call("search_pages", {"query": question[:200]})]
+    found = []
+    for raw in searches:
+        found += [r["page_id"] for r in json.loads(raw).get("result", [])]
+    read = {row["source_id"] for row in ledger.evidence(run_id)}
+    for page_id in [p for p in dict.fromkeys(found) if p not in read][:3]:
+        await call("fetch_page", {"page_id": page_id})
+
+
 async def gather(ledger, run_id, question, fixture, seed) -> int:
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME")}
     if fixture:
@@ -55,9 +75,11 @@ async def gather(ledger, run_id, question, fixture, seed) -> int:
                       model_settings=ModelSettings(temperature=0.3, max_tokens=300, extra_args={"seed": seed}))
         try:
             result = await Runner.run(agent, question, max_turns=8, hooks=Recorder(ledger, run_id))
+            tokens = result.context_wrapper.usage.total_tokens
         except MaxTurnsExceeded:
-            return 0
-    return result.context_wrapper.usage.total_tokens
+            tokens = 0
+        await read_unread_results(server, ledger, run_id, question)
+    return tokens
 
 
 def report_run(ledger, run_id, seed=1, tokens=0) -> dict:
