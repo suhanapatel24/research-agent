@@ -52,7 +52,7 @@ async def gather(ledger, run_id, question, fixture, seed) -> int:
     async with MCPServerStdio(params=params, client_session_timeout_seconds=30,
                               failure_error_function=tool_error) as server:
         agent = Agent(name="researcher", instructions=INSTRUCTIONS, model=model, mcp_servers=[server],
-                      model_settings=ModelSettings(temperature=0.3, extra_args={"seed": seed}))
+                      model_settings=ModelSettings(temperature=0.3, max_tokens=300, extra_args={"seed": seed}))
         try:
             result = await Runner.run(agent, question, max_turns=8, hooks=Recorder(ledger, run_id))
         except MaxTurnsExceeded:

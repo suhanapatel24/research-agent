@@ -33,7 +33,7 @@ def plain(text: str) -> str:
 
 
 def chat(system: str, user: str, schema: dict, seed: int = 1) -> tuple[str, int]:
-    body = {"model": MODEL, "stream": False, "format": schema, "options": {"temperature": 0.3, "seed": seed},
+    body = {"model": MODEL, "stream": False, "format": schema, "options": {"temperature": 0.3, "seed": seed, "num_predict": 600},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     request = urllib.request.Request(BASE_URL + "/api/chat", data=json.dumps(body).encode(),
                                      headers={"Content-Type": "application/json"})
