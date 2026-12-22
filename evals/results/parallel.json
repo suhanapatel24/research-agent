@@ -1,0 +1,10 @@
+{
+ "sequential": {
+  "seconds": 22.6,
+  "passed": "5/5"
+ },
+ "parallel": {
+  "seconds": 22.8,
+  "passed": "5/5"
+ }
+}

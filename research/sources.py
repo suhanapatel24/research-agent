@@ -1,8 +1,11 @@
 """Where pages come from: live Wikipedia, or fixed test pages."""
 import json
 import re
+import ssl
 import urllib.parse
 import urllib.request
+
+import certifi
 
 MAX_PAGE_CHARS = 3000
 API = "https://en.wikipedia.org/w/api.php"
@@ -14,7 +17,9 @@ class Wikipedia:
     def _get(self, **params) -> dict:
         url = f"{API}?{urllib.parse.urlencode({**params, 'format': 'json', 'formatversion': 2})}"
         request = urllib.request.Request(url, headers={"User-Agent": "research-agent-learning-project/0.1"})
-        with urllib.request.urlopen(request, timeout=20) as response:
+        # Some Python installs have no certificate list. Use certifi's; never turn checking off.
+        context = ssl.create_default_context(cafile=certifi.where())
+        with urllib.request.urlopen(request, timeout=20, context=context) as response:
             return json.load(response)
 
     def search(self, query: str) -> list[dict]:

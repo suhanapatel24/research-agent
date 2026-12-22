@@ -61,6 +61,18 @@ def verify(claims: list[Claim], evidence: dict) -> tuple[list[dict], list[str]]:
     return kept, dropped
 
 
+def report_format(page_ids: list[str]) -> dict:
+    """Narrow what the model can write: only pages it was given, few claims, short strings.
+    Without this the small model can fall into repeating itself on long pages."""
+    schema = Draft.model_json_schema()
+    claim = schema["$defs"]["Claim"]["properties"]
+    claim["source_id"] = {"type": "string", "enum": page_ids}
+    claim["quote"] = {"type": "string", "maxLength": 200}
+    claim["claim"] = {"type": "string", "maxLength": 200}
+    schema["properties"]["claims"]["maxItems"] = 4
+    return schema
+
+
 def error_of(observation: str) -> str:
     try:
         return json.loads(observation)["error"]
@@ -76,7 +88,7 @@ def write_report(question: str, evidence: list, steps: list, chat_fn=chat, seed:
     tokens = 0
     if pages:
         sources = "\n\n".join(f"source_id: {i}\n{p['title']}\n{p['text']}" for i, p in pages.items())
-        raw, tokens = chat_fn(SYSTEM, f"Sources:\n{sources}\n\nQuestion: {question}", Draft.model_json_schema(), seed)
+        raw, tokens = chat_fn(SYSTEM, f"Sources:\n{sources}\n\nQuestion: {question}", report_format(list(pages)), seed)
         try:
             draft = Draft.model_validate_json(raw)
         except ValidationError:

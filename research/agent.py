@@ -1,6 +1,7 @@
 """The agent: the model picks tools; the program records, limits and verifies."""
 import asyncio
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -15,6 +16,7 @@ from .model import BASE_URL, MODEL
 from .report import write_report
 
 set_tracing_disabled(True)  # nothing is sent to a hosted tracing service
+logging.getLogger("openai.agents").setLevel(logging.CRITICAL)  # the ledger records every failed call
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_CALLS = 5  # of the server's 8; the rest stay free for reading unread results
 
@@ -110,7 +112,11 @@ async def research(question: str, ledger: Ledger, fixture: dict | None = None, s
     try:
         tokens = await asyncio.wait_for(gather(ledger, run_id, question, fixture, seed), timeout=120)
         ledger.set_status(run_id, "evidence_ready")
-        return run_id, report_run(ledger, run_id, seed, tokens)
+        # In a thread, so several runs can wait for the model at once.
+        report, used = await asyncio.to_thread(write_report, question, ledger.evidence(run_id),
+                                               ledger.steps(run_id), seed=seed)
+        ledger.finish(run_id, report, tokens + used)
+        return run_id, report
     except TimeoutError:
         report = {"question": question, "status": "timeout", "claims": [], "unresolved": [],
                   "limitations": ["The run passed its time limit."]}
