@@ -1,0 +1,5 @@
+Redacted trace of one test run (invented pages; no personal data). Command: python -m research --show RUN_ID --db FILE
+
+1 search_pages {"query":"Ambrel Bridge opening date"} ok {"ok": true, "result": [{"page_id": "bridge", "title": "Ambrel Bridge"}, {"page_id": "council", "title": "Ambrel council history"}]}
+2 fetch_page {"page_id":"bridge"} ok {"ok": true, "result": {"id": "bridge", "title": "Ambrel Bridge", "text": "The Ambrel Bridge opened to traffic in 1934.", "url": "fixture://bridge"}}
+3 fetch_page {"page_id": "council", "by": "program"} ok {"ok": true, "result": {"id": "council", "title": "Ambrel council history", "text": "Council records say the Ambrel Bridge opened in 1936.", "url": "f
