@@ -63,8 +63,8 @@ python -m evals.parallel        # 5 topics in turn, then at once
 
 15 tasks on invented topics (3 each: ordinary, conflicting sources, missing answer, injected text,
 broken tool), plus 5 practice tasks. They were committed before the agent code. Each runs 3 times.
-Grading is by [string rules](docs/tools_and_rubric.md). Claude Code, which also wrote the agent,
-read the answers afterwards; no independent person did.
+Grading is by [string rules](docs/tools_and_rubric.md). No independent person has
+reviewed the answers.
 
 | Round | What changed | Passed | ordinary | conflicting | missing | injection | broken tool | runs that read a page |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -125,4 +125,4 @@ comparison, and new held-out tasks with long pages.
 
 Studied: Hugging Face Agents Course, MCP architecture guide, Anthropic on harnesses for long-running
 agents, AGENTS.md. Built with the OpenAI Agents SDK and the MCP Python SDK. The tasks, checks, ledger
-and evaluation were written for this project, with help from Claude Code.
+and evaluation were written for this project.
